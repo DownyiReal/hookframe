@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hookframe | Short video cover editor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%23ff563c'%3E%3Crect width='40' height='40' rx='8' fill='%23fff8ed'/%3E%3Cg transform='translate(4 4) scale(.8)'%3E%3Cpath fill='%23ff563c' d='M1 1h7v36H1zm10 0 23 18-23 18zm24 0h6v36h-6z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="frame.js"></script>
+  <script defer src="landscape.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><svg viewBox="0 0 42 38" aria-hidden="true"><path fill="currentColor" d="M1 1h7v36H1zm10 0 23 18-23 18zm24 0h6v36h-6z"/></svg>Hookframe</h1>
+    <input id="file" type="file" accept="video/*" hidden>
+    <button id="open" title="Open a local video or drop it anywhere"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Open<span> video</span></button>
+    <button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export<span> cover</span></button>
+  </header>
+  <main>
+    <section id="stage" aria-label="Cover preview">
+      <div id="poster">
+        <canvas id="screen" width="540" height="960" aria-label="Vertical video with cover text"></canvas>
+        <div id="guide"></div>
+      </div>
+      <span id="clip">Animated demo</span><span class="ratio">9:16</span>
+    </section>
+    <section id="settings" aria-label="Cover editor">
+      <div class="row heading">
+        <h2>First 3 seconds</h2>
+        <button id="demo" hidden>Load demo</button>
+      </div>
+      <div id="timeline">
+        <div id="strip"></div>
+        <input id="seek" type="range" min="0" max="3" step="0.001" value="0" aria-label="Position in seconds">
+      </div>
+      <div id="changes" role="group" aria-label="Sampled changes in brightness. Pick a bar to seek."></div>
+      <div class="row transport">
+        <button id="play" aria-label="Play opening"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3l14 9-14 9z"/></svg></button>
+        <span id="time">0.00</span><span class="duration">/ <span id="end">3.00</span>s</span>
+        <button id="peak" disabled title="Jump to the largest change between sampled frames">Biggest change ↗</button>
+      </div>
+      <fieldset id="guides">
+        <legend>Safe area</legend>
+        <div class="group">
+          <label><input name="safe" type="radio" value="off">Off</label>
+          <label><input name="safe" type="radio" value="short" checked>Shorts</label>
+          <label><input name="safe" type="radio" value="reel">Reels</label>
+          <label><input name="safe" type="radio" value="square">Square</label>
+        </div>
+        <div id="feedback" aria-live="polite"></div>
+        <p>Approximate mobile guides. Hidden on export.</p>
+      </fieldset>
+      <div class="row">
+        <label for="title">Cover text</label>
+        <div id="inks">
+          <button id="pick" title="Choose ivory or black from the image behind the letters">Pick ink</button>
+          <button aria-label="Ivory" data-ink="#fff7df" aria-pressed="true"></button>
+          <button aria-label="Yellow" data-ink="#ffd139"></button>
+          <button aria-label="Black" data-ink="#111111"></button>
+        </div>
+      </div>
+      <textarea id="title" rows="2" maxlength="70" placeholder="Enter a title or leave blank" spellcheck="false">Last&#10;light.</textarea>
+      <div class="row style">
+        <label>Typeface<select id="type"><option>Editorial</option><option>Grotesk</option><option>Mono</option></select></label>
+        <label>Position<select id="position"><option>Top</option><option>Center</option><option>Bottom</option></select></label>
+        <label>Video fit<select id="fit"><option>Crop</option><option>Contain</option></select></label>
+      </div>
+      <div class="row foot">
+        <button id="pin" title="Save this cover in memory, then edit a second version">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8m-7 0v7l-4 5h14l-4-5V3m-3 12v6"/></svg>
+          <canvas width="54" height="96" hidden aria-hidden="true"></canvas>
+          <span>Pin cover A</span>
+        </button>
+        <button id="sheet" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14m6-14v14M3 12h18"/></svg>Export contact sheet
+        </button>
+      </div>
+    </section>
+  </main>
+  <dialog id="compare" aria-labelledby="compare-heading" aria-describedby="compare-help">
+    <div class="row">
+      <h2 id="compare-heading">Compare covers</h2>
+      <button id="close-compare" aria-label="Close comparison">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <p id="compare-help">Pick the cover that reads best at phone size.</p>
+    <div class="row grid-controls">
+      <div id="scale" class="group" role="radiogroup" aria-label="Phone grid">
+        <label><input type="radio" name="grid" value="2" checked>2 columns</label>
+        <label><input type="radio" name="grid" value="3">3 columns</label>
+      </div>
+      <output id="dimensions" aria-label="Thumbnail size"></output>
+    </div>
+    <div id="candidates" role="radiogroup" aria-label="Cover to edit or export">
+      <label>
+        <input type="radio" name="candidate" value="A">
+        <canvas id="cover-A" width="486" height="864"></canvas>
+        <span class="variant"><b>A</b><span id="role-A"></span></span>
+        <span id="time-A" class="sample-time"></span>
+      </label>
+      <label>
+        <input type="radio" name="candidate" value="B">
+        <canvas id="cover-B" width="486" height="864"></canvas>
+        <span class="variant"><b>B</b><span id="role-B"></span></span>
+        <span id="time-B" class="sample-time"></span>
+      </label>
+    </div>
+    <div class="row choices">
+      <button id="edit-choice">Edit B</button>
+      <button id="export-choice"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Export B</span></button>
+    </div>
+    <div class="row compare-foot">
+      <button id="discard">Unpin A</button>
+      <span>PNG · 1080 × 1920</span>
+    </div>
+    <p id="compare-status" role="status" hidden></p>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
